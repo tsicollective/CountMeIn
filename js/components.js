@@ -1,5 +1,5 @@
 /**
- * SkillSetu UI components. Pure functions that return HTML strings.
+ * UI components. Pure functions that return HTML strings.
  * Everything coming from the sheet or the user goes through UI.esc().
  */
 const UI = {
@@ -28,10 +28,10 @@ const UI = {
     const u = AUTH.getUser();
     const link = (r, label) => `<a href="#/${r}" class="${route === r ? "active" : ""}">${label}</a>`;
     return `<div class="topnav-inner">
-      <a class="brand" href="#/home"><span class="brand-mark">SS</span>SkillSetu</a>
+      <a class="brand" href="#/home"><span class="brand-mark">CMI</span>CountMeIn</a>
       <nav>
         ${link("projects", "Projects")}
-        ${link("post", "Post a need")}
+        ${!u || u.role === "NGO" ? link("post", "Post a need") : ""}
         ${u && u.role === "Volunteer" ? link("me", "My engagement") : ""}
         ${u
           ? `<button class="btn btn-ghost btn-sm" data-action="logout">Log out</button>`
@@ -48,9 +48,8 @@ const UI = {
       <p>${UI.esc(p.problem)}</p>
       <div>${skills}</div>
       <div class="row meta"><span>📍 ${UI.esc(p.location)}</span><span>⏱ ${UI.esc(p.duration_weeks)} weeks</span></div>
-      <button class="btn btn-accent btn-block" data-action="apply" data-id="${UI.esc(p.project_id)}" ${opts.applied ? "disabled" : ""}>
-        ${opts.applied ? "Applied ✓" : "I can help with this →"}
-      </button>
+      ${(AUTH.getUser() || {}).role === "NGO" ? "" : `<button class="btn btn-accent btn-block" data-action="apply" data-id="${UI.esc(p.project_id)}" ${opts.applied ? "disabled" : ""}>${opts.applied ? "Applied ✓" : "I can help with this →"}
+      </button>`}
     </article>`;
   },
 
@@ -61,7 +60,7 @@ const UI = {
     const intro = res.intro_sent
       ? "We've emailed you and the NGO an introduction."
       : "Our coordinator will introduce you to the NGO shortly.";
-    return UI.banner(`<strong>Application sent (${UI.esc(res.app_id)}).</strong> ${intro} The NGO has about ${days} days to respond.`);
+    return UI.banner(`<strong>Thank you for signing up!</strong> Your application is being processed (${UI.esc(res.app_id)}). If you are matched to this project, you will be notified within 5 days by email and on the "My engagement" tab when you log in.`);
   },
 
   /** Pill-style checkbox group. */
