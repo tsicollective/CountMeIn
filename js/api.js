@@ -31,6 +31,13 @@ const API = {
     return res.status === "success" ? res.data : null;
   },
 
+async getMyApplications() {
+  const user = AUTH.getUser();
+  if (!user) return [];
+  const res = await this.get({ action: "get_my_applications", email: user.email, token: user.token });
+  return res.status === "success" && Array.isArray(res.data) ? res.data : [];
+},
+  
   /** Register a new volunteer row (no login needed). */
   async registerVolunteer(data) {
     return this.post({ action: "register_volunteer", ...data });
