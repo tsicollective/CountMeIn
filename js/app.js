@@ -106,14 +106,14 @@ const VIEWS = {
 
   "join/volunteer"() {
     return `<div class="page-head narrow"><div class="eyebrow">Join as a volunteer</div><h1>Tell us about yourself</h1>
-        <p>We'll email a code to verify your address. Already a member? <a href="#/login" style="color:var(--primary);font-weight:600">Log in</a>.</p></div>
+        <p>We'll email a code to verify your email address. Already a member? <a href="#/login" style="color:var(--primary);font-weight:600">Log in</a>.</p></div>
       <div class="narrow card"><form data-form="join-volunteer">
         <label class="fl">Full name</label><input type="text" name="name" required>
         <label class="fl">Email</label><input type="email" name="email" required>
         <label class="fl">Phone (optional)</label><input type="tel" name="phone">
         <label class="fl">LinkedIn profile URL</label><input type="text" name="linkedin" required placeholder="https://www.linkedin.com/in/...">
         <label class="fl">Highest education</label><select name="education">${opts(OPTIONS.education)}</select>
-        <label class="fl">Year of graduation</label><input type="number" name="graduated" min="1970" max="2035">
+        <label class="fl">Year of graduation from highest degree</label><input type="number" name="graduated" min="1970" max="2035">
         <label class="fl">Skills you can offer</label>${UI.checks("skills", OPTIONS.skills)}
         <input type="text" name="skills_other" placeholder="Anything else? (optional)" style="margin-top:10px">
         <label class="fl">Causes you care about</label>${UI.checks("interest", OPTIONS.sectors)}
@@ -176,6 +176,10 @@ async function show() {
     $("view").innerHTML = UI.loading("Loading open needs…");
     await loadProjects();
   }
+  if (AUTH.isLoggedIn() && !S.appliedLoaded) {
+  S.applied = new Set((await API.getMyApplications()).map(a => a.project_id));
+  S.appliedLoaded = true;
+}
   $("view").innerHTML = (VIEWS[r] || VIEWS.home)();
   if (r === "me" && AUTH.isLoggedIn()) loadMe();
   if (r === "post") loadPost();
@@ -183,14 +187,18 @@ async function show() {
 
 async function loadMe() {
   const body = $("me-body");
+  const apps = await API.getMyApplications();
   const profile = await API.getUserProfile();
-  if (!profile || !profile.active_project_id) {
-    body.innerHTML = `<div class="card empty">You don't have an active engagement yet. Browse <a href="#/projects" style="color:var(--primary);font-weight:600">open needs</a> and apply.</div>`;
-    return;
+  const list = apps.length
+    ? apps.map(a => `<div class="card mb-16"><div class="row"><strong>${E(a.project_id)}</strong><span class="badge">${E(a.status || "Pending")}</span></div><p class="small muted mt-8">Applied ${E((a.applied_at || "").slice(0, 10))}</p></div>`).join("")
+    : `<div class="card empty">You haven't applied to anything yet. Browse <a href="#/projects" style="color:var(--primary);font-weight:600">open needs</a>.</div>`;
+  let sprint = "";
+  if (profile && profile.active_project_id) {
+    const s = await API.getSprintStatus(profile.active_project_id);
+    sprint = `<h3 class="mt-24 mb-12">Active sprint: ${E(profile.active_project_id)} · ${E(s.current_stage)}</h3>` +
+      (s.tasks.length ? s.tasks.map(UI.taskItem).join("") : `<div class="card empty">No tasks yet.</div>`);
   }
-  const sprint = await API.getSprintStatus(profile.active_project_id);
-  body.innerHTML = `<p class="muted small" style="margin-bottom:14px">Project ${E(profile.active_project_id)} · stage: ${E(sprint.current_stage)}</p>` +
-    (sprint.tasks.length ? sprint.tasks.map(UI.taskItem).join("") : `<div class="card empty">No tasks yet. Your coordinator will add them.</div>`);
+  body.innerHTML = `<h3 class="mb-12">Applications</h3>${list}${sprint}`;
 }
 
 async function loadPost() {
