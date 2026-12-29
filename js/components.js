@@ -31,8 +31,7 @@ const UI = {
       <a class="brand" href="#/home"><span class="brand-mark">CMI</span>CountMeIn</a>
       <nav>
         ${link("projects", "Projects")}
-        ${!u || u.role === "NGO" ? link("post", "Post a need") : ""}
-        ${u && u.role === "Volunteer" ? link("me", "My engagement") : ""}
+        ${u ? link("me", "My engagement") : link("post", "Post a need")}
         ${u
           ? `<button class="btn btn-ghost btn-sm" data-action="logout">Log out</button>`
           : `${link("join", "Join")}<a class="btn btn-primary btn-sm" href="#/login">Log in</a>`}
