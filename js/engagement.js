@@ -235,7 +235,7 @@ const ENG = (() => {
     const isNgo = role === "ngo";
     const week = Math.max(1, Number(p.week) || 1);
     const meetings = p.meetings || [];
-    const next = meetings.find(m => !m.held);
+    const next = meetings.find(m => !m.held && !m.cancelled);
     const heldCount = meetings.filter(m => m.held).length;
     const checks = p.checkins || [];
     const mid = checks.find(c => c.type === "mid");
@@ -249,11 +249,11 @@ const ENG = (() => {
     const stageHtml = STAGES.map((s, i) => `<li class="${i < stage ? "done" : i === stage ? "now" : ""}">${s}</li>`).join("");
 
     const sessions = meetings.map(m => {
-      const label = m.held ? "Held" : (next && next.w === m.w ? "Next" : "Upcoming");
-      const cls = m.held ? "green" : (label === "Next" ? "solid" : "");
-      const time = /^Set/.test(m.date) ? "" : ", 10:00 IST";
-      const btn = ro ? "" : `<button class="btn btn-outline btn-sm" data-eng="held" data-id="${pid}" data-week="${m.w}">${m.held ? "Undo" : "Mark held"}</button>`;
-      return `<div class="eng-li"><div><b>Week ${m.w}</b> <span class="small muted">${E(m.date)}${time}</span></div><div class="eng-row">${pill(cls, label)}${btn}</div></div>`;
+      const label = m.cancelled ? "Cancelled" : m.held ? "Held" : (next && next.w === m.w ? "Next" : "Upcoming");
+      const cls = m.cancelled ? "red" : m.held ? "green" : (label === "Next" ? "solid" : "");
+      const moved = m.moved ? `<span class="eng-pill gold">Moved from ${E(m.planned)}</span>` : "";
+      const btn = ro || m.cancelled ? "" : `<button class="btn btn-outline btn-sm" data-eng="held" data-id="${pid}" data-week="${m.w}">${m.held ? "Undo" : "Mark held"}</button>`;
+      return `<div class="eng-li"><div><b>Week ${m.w}</b> <span class="small muted">${E(m.date)} IST</span> ${moved}</div><div class="eng-row">${pill(cls, label)}${btn}</div></div>`;
     }).join("");
 
     const invitesHtml = (p.invites || []).length ? `<section class="eng-card"><div class="row"><b>Calendar invites</b>${isNgo && !ro ? `<button class="btn btn-outline btn-sm" data-eng="resend" data-id="${pid}">Resend</button>` : ""}</div>
@@ -262,7 +262,7 @@ const ENG = (() => {
 
     const shared = ro ? "" : `<section class="eng-card"><div class="row"><div><b>Shared space</b><p class="small muted">The meeting link and folder are the same for every session.</p></div>
       <div class="eng-row">${p.meet ? `<a class="btn btn-primary btn-sm" href="${E(p.meet)}" target="_blank" rel="noopener">Join meeting</a>` : ""}${p.drive ? `<a class="btn btn-outline btn-sm" href="${E(p.drive)}" target="_blank" rel="noopener">Open shared folder</a>` : ""}</div></div>
-      ${next ? `<p class="small" style="margin-top:10px">Next session: <b>Week ${next.w}, ${E(next.date)}, 10:00 IST</b></p>` : ""}</section>`;
+      ${next ? `<p class="small" style="margin-top:10px">Next session: <b>Week ${next.w}, ${E(next.date)} IST</b></p>` : ""}
 
     const delivs = (p.deliverables || []).map(d => `<div class="eng-li"><b style="font-weight:500">${E(d.t)}</b>${ro
       ? pill(d.done ? "green" : "", d.done ? "Done" : "Open")
