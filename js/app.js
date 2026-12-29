@@ -157,10 +157,6 @@ const VIEWS = {
       <div class="narrow" id="post-body">${UI.loading()}</div>`;
   },
 
-  me() {
-    if (!AUTH.isLoggedIn()) return VIEWS.login();
-    return `<div class="page-head"><div class="eyebrow">My engagement</div><h1>Your sprint</h1></div><div id="me-body">${UI.loading()}</div>`;
-  }
 };
 
 /* ---------------- Rendering ---------------- */
@@ -170,35 +166,20 @@ async function loadProjects() {
 }
 
 async function show() {
-  const r = currentRoute();
+  const full = (location.hash.replace(/^#\/?/, "") || "home").split("?")[0];
+  const r = full.split("/")[0];
   $("nav").innerHTML = UI.nav(r);
+  if (r === "me") { await ENG.render(full.split("/")); return; }
   if (!S.loaded && (r === "home" || r === "projects")) {
     $("view").innerHTML = UI.loading("Loading open needs…");
     await loadProjects();
   }
   if (AUTH.isLoggedIn() && !S.appliedLoaded) {
-  S.applied = new Set((await API.getMyApplications()).map(a => a.project_id));
-  S.appliedLoaded = true;
-}
-  $("view").innerHTML = (VIEWS[r] || VIEWS.home)();
-  if (r === "me" && AUTH.isLoggedIn()) loadMe();
-  if (r === "post") loadPost();
-}
-
-async function loadMe() {
-  const body = $("me-body");
-  const apps = await API.getMyApplications();
-  const profile = await API.getUserProfile();
-  const list = apps.length
-    ? apps.map(a => `<div class="card mb-16"><div class="row"><strong>${E(a.project_id)}</strong><span class="badge">${E(a.status || "Pending")}</span></div><p class="small muted mt-8">Applied ${E((a.applied_at || "").slice(0, 10))}</p></div>`).join("")
-    : `<div class="card empty">You haven't applied to anything yet. Browse <a href="#/projects" style="color:var(--primary);font-weight:600">open needs</a>.</div>`;
-  let sprint = "";
-  if (profile && profile.active_project_id) {
-    const s = await API.getSprintStatus(profile.active_project_id);
-    sprint = `<h3 class="mt-24 mb-12">Active sprint: ${E(profile.active_project_id)} · ${E(s.current_stage)}</h3>` +
-      (s.tasks.length ? s.tasks.map(UI.taskItem).join("") : `<div class="card empty">No tasks yet.</div>`);
+    S.applied = new Set((await API.getMyApplications()).map(a => a.project_id));
+    S.appliedLoaded = true;
   }
-  body.innerHTML = `<h3 class="mb-12">Applications</h3>${list}${sprint}`;
+  $("view").innerHTML = (VIEWS[full] || VIEWS[r] || VIEWS.home)();
+  if (r === "post") loadPost();
 }
 
 async function loadPost() {
@@ -304,7 +285,7 @@ const FORMS = {
     if (res.status === "success") {
       UI.toast("You're in ✓");
       S.login = { step: "email", email: "", role: "Volunteer", msg: "" };
-      location.hash = res.role === "NGO" ? "#/post" : "#/projects";
+      location.hash = "#/me";
       return;
     }
     S.login.msg = E(res.message || "Invalid code.");
