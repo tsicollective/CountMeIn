@@ -262,8 +262,8 @@ const ENG = (() => {
 
     const shared = ro ? "" : `<section class="eng-card"><div class="row"><div><b>Shared space</b><p class="small muted">The meeting link and folder are the same for every session.</p></div>
       <div class="eng-row">${p.meet ? `<a class="btn btn-primary btn-sm" href="${E(p.meet)}" target="_blank" rel="noopener">Join meeting</a>` : ""}${p.drive ? `<a class="btn btn-outline btn-sm" href="${E(p.drive)}" target="_blank" rel="noopener">Open shared folder</a>` : ""}</div></div>
-      ${next ? `<p class="small" style="margin-top:10px">Next session: <b>Week ${next.w}, ${E(next.date)} IST</b></p>` : ""}
-
+      ${next ? `<p class="small" style="margin-top:10px">Next session: <b>Week ${next.w}, ${E(next.date)} IST</b></p>` : ""}</section>`;
+    
     const delivs = (p.deliverables || []).map(d => `<div class="eng-li"><b style="font-weight:500">${E(d.t)}</b>${ro
       ? pill(d.done ? "green" : "", d.done ? "Done" : "Open")
       : `<button class="btn btn-outline btn-sm" data-eng="deliv" data-id="${pid}" data-deliv="${E(d.id)}">${d.done ? "Done" : "Mark done"}</button>`}</div>`).join("");
